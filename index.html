@@ -155,16 +155,16 @@
         { name: "Nadia Putri", phone: "0878-9988-7766", email: "nadia@mail.com", address: "Jl. Cemara 4", member: "Gold", orders: 32 }
       ],
       orders: [
-        { invoice: "INV-260509-001", customer: "Andi Pratama", package: "Express", weight: 4.2, status: "Dicuci", payment: "Partial Paid", total: 84000, courier: "Raka" },
-        { invoice: "INV-260509-002", customer: "Sari Dewi", package: "Reguler", weight: 6.5, status: "Packing", payment: "Paid", total: 65000, courier: "-" },
-        { invoice: "INV-260509-003", customer: "Bima Santoso", package: "Premium", weight: 3.1, status: "Siap Diambil", payment: "Unpaid", total: 77500, courier: "-" },
-        { invoice: "INV-260509-004", customer: "Nadia Putri", package: "Dry Cleaning", weight: 2, status: "Diantar", payment: "Paid", total: 120000, courier: "Maya" }
+        { invoice: "INV-260509-001", customer: "Andi Pratama", package: "Express", weight: 4.2, status: "Dicuci", payment: "Partial Paid", paymentMethod: "QRIS", total: 84000, courier: "Raka" },
+        { invoice: "INV-260509-002", customer: "Sari Dewi", package: "Reguler", weight: 6.5, status: "Packing", payment: "Paid", paymentMethod: "Cash", total: 65000, courier: "-" },
+        { invoice: "INV-260509-003", customer: "Bima Santoso", package: "Premium", weight: 3.1, status: "Siap Diambil", payment: "Unpaid", paymentMethod: "Transfer Bank", total: 77500, courier: "-" },
+        { invoice: "INV-260509-004", customer: "Nadia Putri", package: "Dry Cleaning", weight: 2, status: "Diantar", payment: "Paid", paymentMethod: "QRIS", total: 120000, courier: "Maya" }
       ],
       packages: [
-        { name: "Reguler", type: "Per Kg", price: 10000, duration: "2 hari" },
-        { name: "Express", type: "Per Kg", price: 20000, duration: "8 jam" },
-        { name: "Premium", type: "Per Kg", price: 25000, duration: "1 hari" },
-        { name: "Dry Cleaning", type: "Satuan", price: 60000, duration: "2 hari" }
+        { name: "Reguler", type: "Per Kg", price: 10000, duration: "2 hari", express: false },
+        { name: "Express", type: "Per Kg", price: 20000, duration: "8 jam", express: true },
+        { name: "Premium", type: "Per Kg", price: 25000, duration: "1 hari", express: false },
+        { name: "Dry Cleaning", type: "Satuan", price: 60000, duration: "2 hari", express: false }
       ],
       audit: [
         { user: "Super Admin", action: "Login berhasil", time: "09:01", ip: "192.168.1.20" },
@@ -190,7 +190,8 @@
         Paid: "bg-emerald-50 text-emerald-700 ring-emerald-200", "Partial Paid": "bg-amber-50 text-amber-700 ring-amber-200", Unpaid: "bg-rose-50 text-rose-700 ring-rose-200",
         Pending: "bg-slate-50 text-slate-700 ring-slate-200", Dicuci: "bg-sky-50 text-sky-700 ring-sky-200", Packing: "bg-indigo-50 text-indigo-700 ring-indigo-200",
         "Siap Diambil": "bg-emerald-50 text-emerald-700 ring-emerald-200", Diantar: "bg-violet-50 text-violet-700 ring-violet-200", Selesai: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-        Gold: "bg-amber-50 text-amber-700 ring-amber-200", Silver: "bg-slate-50 text-slate-700 ring-slate-200", Regular: "bg-indigo-50 text-indigo-700 ring-indigo-200"
+        Gold: "bg-amber-50 text-amber-700 ring-amber-200", Silver: "bg-slate-50 text-slate-700 ring-slate-200", Regular: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+        Ya: "bg-emerald-50 text-emerald-700 ring-emerald-200", Tidak: "bg-slate-50 text-slate-700 ring-slate-200"
       };
       return `<span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${colors[text] || "bg-slate-50 text-slate-700 ring-slate-200"}">${text}</span>`;
     }
@@ -344,29 +345,32 @@
       byId("content").innerHTML = toolbar("Customer Management", state.role !== "Owner" && state.role !== "Kasir" ? "Customer Baru" : "", "customer") +
         dataTable(["Nama", "Nomor HP", "Email", "Alamat", "Membership", "Total Order"], state.customers.map(c => `
           <tr><td class="whitespace-nowrap px-4 py-3 font-semibold text-slate-950">${c.name}</td><td class="whitespace-nowrap px-4 py-3">${c.phone}</td><td class="whitespace-nowrap px-4 py-3">${c.email}</td><td class="whitespace-nowrap px-4 py-3">${c.address}</td><td class="whitespace-nowrap px-4 py-3">${badge(c.member)}</td><td class="whitespace-nowrap px-4 py-3">${c.orders}</td></tr>`));
-      bindActions();
     }
 
     function renderPackages() {
       shell("Paket Laundry");
       byId("content").innerHTML = toolbar("Laundry Package Management", "Paket Baru", "package") +
-        dataTable(["Paket", "Tipe Harga", "Harga", "Durasi", "Express"], state.packages.map(p => `
-          <tr><td class="px-4 py-3 font-semibold text-slate-950">${p.name}</td><td class="px-4 py-3">${p.type}</td><td class="px-4 py-3">${rupiah(p.price)}</td><td class="px-4 py-3">${p.duration}</td><td class="px-4 py-3">${p.name === "Express" ? badge("Paid") : badge("Pending")}</td></tr>`));
-      bindActions();
+        dataTable(["Paket", "Tipe Harga", "Harga", "Durasi", "Express", "Aksi"], state.packages.map((p, index) => `
+          <tr>
+            <td class="px-4 py-3 font-semibold text-slate-950">${p.name}</td>
+            <td class="px-4 py-3">${p.type}</td>
+            <td class="px-4 py-3">${rupiah(p.price)}</td>
+            <td class="px-4 py-3">${p.duration}</td>
+            <td class="px-4 py-3">${p.express ? badge("Ya") : badge("Tidak")}</td>
+            <td class="px-4 py-3"><button data-edit-package="${index}" class="rounded-lg border border-slate-200 p-2" title="Edit"><i data-lucide="pencil" class="h-4 w-4"></i></button></td>
+          </tr>`));
     }
 
     function renderOrders() {
       shell("Order Laundry");
       byId("content").innerHTML = orderTable(state.orders);
-      bindActions();
     }
 
     function renderPayments() {
       shell("Pembayaran");
       byId("content").innerHTML = toolbar("Payment Management", state.role !== "Owner" ? "Konfirmasi" : "", "payment") +
-        dataTable(["Invoice", "Customer", "Metode", "Status", "Total", "Refund"], state.orders.map((o, i) => `
-          <tr><td class="px-4 py-3 font-semibold text-slate-950">${o.invoice}</td><td class="px-4 py-3">${o.customer}</td><td class="px-4 py-3">${["Cash", "QRIS", "Transfer Bank", "QRIS"][i]}</td><td class="px-4 py-3">${badge(o.payment)}</td><td class="px-4 py-3 font-semibold">${rupiah(o.total)}</td><td class="px-4 py-3"><button class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Refund</button></td></tr>`));
-      bindActions();
+        dataTable(["Invoice", "Customer", "Metode", "Status", "Total", "Refund"], state.orders.map(o => `
+          <tr><td class="px-4 py-3 font-semibold text-slate-950">${o.invoice}</td><td class="px-4 py-3">${o.customer}</td><td class="px-4 py-3">${o.paymentMethod}</td><td class="px-4 py-3">${badge(o.payment)}</td><td class="px-4 py-3 font-semibold">${rupiah(o.total)}</td><td class="px-4 py-3"><button class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Refund</button></td></tr>`));
     }
 
     function renderQueue() {
@@ -392,7 +396,6 @@
       byId("content").innerHTML = toolbar(`${state.page} Module`, state.role === "Kurir" || state.role === "Super Admin" ? "Request Baru" : "", "delivery") +
         dataTable(["Invoice", "Customer", "Kurir", "Alamat", "Status", "Bukti"], state.orders.map(o => `
           <tr><td class="px-4 py-3 font-semibold text-slate-950">${o.invoice}</td><td class="px-4 py-3">${o.customer}</td><td class="px-4 py-3">${o.courier}</td><td class="px-4 py-3">${state.customers.find(c => c.name === o.customer)?.address || "-"}</td><td class="px-4 py-3">${badge(o.status)}</td><td class="px-4 py-3"><button class="rounded-lg border border-slate-200 p-2" title="Upload"><i data-lucide="upload" class="h-4 w-4"></i></button></td></tr>`));
-      bindActions();
     }
 
     function renderReport() {
@@ -411,13 +414,11 @@
       const rows = ["Super Admin", "Owner", "Admin Operasional", "Kasir", "Staff Produksi", "Kurir"].map((role, i) => `
         <tr><td class="px-4 py-3 font-semibold text-slate-950">${role}</td><td class="px-4 py-3">${role.toLowerCase().replaceAll(" ", ".")}@laundrypro.id</td><td class="px-4 py-3">${badge("Paid")}</td><td class="px-4 py-3">${i + 1} device</td><td class="px-4 py-3">Hari ini</td></tr>`);
       byId("content").innerHTML = toolbar(`${state.page}`, "Tambah Data", "admin") + dataTable(["Nama / Role", "Email", "Status", "Session", "Last Login"], rows);
-      bindActions();
     }
 
     function renderAudit() {
       shell("Audit Log");
       byId("content").innerHTML = toolbar("Audit Log System", "", "") + dataTable(["User", "Aktivitas", "Waktu", "IP Address"], state.audit.map(a => `<tr><td class="px-4 py-3 font-semibold">${a.user}</td><td class="px-4 py-3">${a.action}</td><td class="px-4 py-3">${a.time}</td><td class="px-4 py-3">${a.ip}</td></tr>`));
-      bindActions();
     }
 
     function renderSettings() {
@@ -452,13 +453,165 @@
       document.body.classList.remove("modal-open");
     }
 
+    function optionList(items, selected = "") {
+      return items.map(item => `<option ${item === selected ? "selected" : ""}>${item}</option>`).join("");
+    }
+
+    function inputField(label, name, value = "", type = "text", extra = "") {
+      return `<label class="block"><span class="mb-2 block text-sm font-semibold text-slate-700">${label}</span><input name="${name}" type="${type}" value="${value}" required ${extra} class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500 disabled:bg-slate-50 disabled:text-slate-500" placeholder="${label}"></label>`;
+    }
+
+    function selectField(label, name, options, selected = "") {
+      return `<label class="block"><span class="mb-2 block text-sm font-semibold text-slate-700">${label}</span><select name="${name}" required class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500">${optionList(options, selected)}</select></label>`;
+    }
+
+    function formActions() {
+      return `<div class="md:col-span-2 flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-lg border border-slate-200 px-4 py-2.5 font-semibold">Batal</button><button class="rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white">Simpan</button></div>`;
+    }
+
+    function packageForm(index = "") {
+      const data = index !== "" ? state.packages[index] : { name: "", type: "Per Kg", price: "", duration: "", express: false };
+      return `<form id="modalForm" data-form="package" data-index="${index}" class="grid gap-4 md:grid-cols-2">
+        ${inputField("Nama Paket", "name", data.name)}
+        ${selectField("Tipe Harga", "type", ["Per Kg", "Satuan"], data.type)}
+        ${inputField("Harga", "price", data.price, "number")}
+        ${inputField("Durasi", "duration", data.duration)}
+        <label class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 md:col-span-2"><span>Express</span><input name="express" type="checkbox" ${data.express ? "checked" : ""} class="rounded border-slate-300 text-indigo-600"></label>
+        ${formActions()}
+      </form>`;
+    }
+
+    function orderForm() {
+      const firstPackage = state.packages[0];
+      return `<form id="modalForm" data-form="order" class="grid gap-4 md:grid-cols-2">
+        ${selectField("Customer", "customer", state.customers.map(c => c.name))}
+        ${selectField("Paket Laundry", "package", state.packages.map(p => p.name))}
+        ${inputField("Berat / Jumlah", "weight", 1, "number")}
+        ${selectField("Metode Pembayaran", "paymentMethod", ["Cash", "QRIS", "Transfer Bank"])}
+        ${selectField("Status Pembayaran", "payment", ["Unpaid", "Partial Paid", "Paid"])}
+        ${selectField("Status Laundry", "status", ["Pending", "Diproses", "Dicuci", "Dikeringkan", "Disetrika", "Packing", "Siap Diambil", "Diantar", "Selesai"])}
+        <div class="rounded-lg bg-slate-50 p-4 text-sm md:col-span-2">
+          <p class="font-semibold text-slate-950">Estimasi Total</p>
+          <p id="orderTotalPreview" class="mt-1 text-xl font-extrabold text-indigo-700">${rupiah(firstPackage.price)}</p>
+          <p class="mt-1 text-slate-500">Total dihitung dari harga paket dikali berat/jumlah.</p>
+        </div>
+        ${formActions()}
+      </form>`;
+    }
+
+    function paymentForm() {
+      const firstOrder = state.orders[0];
+      return `<form id="modalForm" data-form="payment" class="grid gap-4 md:grid-cols-2">
+        ${selectField("No Invoice", "invoice", state.orders.map(o => o.invoice))}
+        ${inputField("Customer", "customer", firstOrder.customer, "text", "readonly")}
+        ${inputField("Paket", "package", firstOrder.package, "text", "readonly")}
+        ${inputField("Total Tagihan", "total", firstOrder.total, "number", "readonly")}
+        ${selectField("Metode Pembayaran", "paymentMethod", ["Cash", "QRIS", "Transfer Bank"], firstOrder.paymentMethod)}
+        ${selectField("Status Pembayaran", "payment", ["Unpaid", "Partial Paid", "Paid", "Refunded"], firstOrder.payment)}
+        <p class="rounded-lg bg-indigo-50 p-4 text-sm font-semibold text-indigo-700 md:col-span-2">Pilih invoice, lalu customer, paket, total, metode, dan status saat ini akan terisi otomatis dari data order.</p>
+        ${formActions()}
+      </form>`;
+    }
+
     function formTemplate(type) {
-      const fields = type === "order" ? ["Customer", "Paket", "Berat Kg", "Metode Pembayaran"] : type === "customer" ? ["Nama", "Nomor HP", "Email", "Alamat"] : type === "payment" ? ["Invoice", "Nominal", "Metode", "Status"] : ["Nama", "Deskripsi", "Status", "Catatan"];
-      return `<form id="modalForm" class="grid gap-4 md:grid-cols-2">${fields.map(f => `<label class="block"><span class="mb-2 block text-sm font-semibold text-slate-700">${f}</span><input required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" placeholder="${f}"></label>`).join("")}<div class="md:col-span-2 flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-lg border border-slate-200 px-4 py-2.5 font-semibold">Batal</button><button class="rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white">Simpan</button></div></form>`;
+      if (type === "package") return packageForm();
+      if (type === "order") return orderForm();
+      if (type === "payment") return paymentForm();
+      const fields = type === "customer" ? ["Nama", "Nomor HP", "Email", "Alamat"] : ["Nama", "Deskripsi", "Status", "Catatan"];
+      return `<form id="modalForm" data-form="${type}" class="grid gap-4 md:grid-cols-2">${fields.map(f => `<label class="block"><span class="mb-2 block text-sm font-semibold text-slate-700">${f}</span><input required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" placeholder="${f}"></label>`).join("")}${formActions()}</form>`;
+    }
+
+    function calculateOrderTotal(form) {
+      const packageValue = form.elements["package"].value;
+      const packageData = state.packages.find(p => p.name === packageValue);
+      const qty = Number(form.elements.weight.value || 0);
+      const total = Math.max(0, Math.round((packageData?.price || 0) * qty));
+      const preview = byId("orderTotalPreview");
+      if (preview) preview.textContent = rupiah(total);
+      return total;
+    }
+
+    function fillPaymentFromInvoice(form) {
+      const order = state.orders.find(item => item.invoice === form.elements.invoice.value);
+      if (!order) return;
+      form.elements.customer.value = order.customer;
+      form.elements["package"].value = order.package;
+      form.elements.total.value = order.total;
+      form.elements.paymentMethod.value = order.paymentMethod;
+      form.elements.payment.value = order.payment;
+    }
+
+    function setupModalForm() {
+      const form = byId("modalForm");
+      if (!form) return;
+      if (form.dataset.form === "order") {
+        form.elements["package"].addEventListener("change", () => calculateOrderTotal(form));
+        form.elements.weight.addEventListener("input", () => calculateOrderTotal(form));
+        calculateOrderTotal(form);
+      }
+      if (form.dataset.form === "payment") {
+        form.elements.invoice.addEventListener("change", () => fillPaymentFromInvoice(form));
+        fillPaymentFromInvoice(form);
+      }
+    }
+
+    function nextInvoiceNumber() {
+      return `INV-260509-${String(state.orders.length + 1).padStart(3, "0")}`;
+    }
+
+    function handleModalSubmit(form) {
+      const type = form.dataset.form;
+      if (type === "package") {
+        const data = {
+          name: form.elements.name.value.trim(),
+          type: form.elements.type.value,
+          price: Number(form.elements.price.value),
+          duration: form.elements.duration.value.trim(),
+          express: form.elements.express.checked
+        };
+        if (form.dataset.index !== "") state.packages[Number(form.dataset.index)] = data;
+        else state.packages.push(data);
+        render();
+        showToast("Paket laundry tersimpan");
+      } else if (type === "order") {
+        const total = calculateOrderTotal(form);
+        state.orders.unshift({
+          invoice: nextInvoiceNumber(),
+          customer: form.elements.customer.value,
+          package: form.elements["package"].value,
+          weight: Number(form.elements.weight.value),
+          status: form.elements.status.value,
+          payment: form.elements.payment.value,
+          paymentMethod: form.elements.paymentMethod.value,
+          total,
+          courier: "-"
+        });
+        render();
+        showToast("Order laundry dibuat");
+      } else if (type === "payment") {
+        const order = state.orders.find(item => item.invoice === form.elements.invoice.value);
+        if (order) {
+          order.paymentMethod = form.elements.paymentMethod.value;
+          order.payment = form.elements.payment.value;
+          order.total = Number(form.elements.total.value);
+        }
+        render();
+        showToast("Pembayaran dikonfirmasi");
+      } else {
+        showToast("Data tersimpan dalam demo");
+      }
+      closeModal();
     }
 
     function bindActions() {
-      document.querySelectorAll("[data-action]").forEach(btn => btn.addEventListener("click", () => openModal(btn.textContent.trim(), formTemplate(btn.dataset.action))));
+      document.querySelectorAll("[data-action]").forEach(btn => btn.addEventListener("click", () => {
+        openModal(btn.textContent.trim(), formTemplate(btn.dataset.action));
+        setupModalForm();
+      }));
+      document.querySelectorAll("[data-edit-package]").forEach(btn => btn.addEventListener("click", () => {
+        openModal("Edit Paket Laundry", packageForm(btn.dataset.editPackage));
+        setupModalForm();
+      }));
       document.querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", () => {
         const order = state.orders.find(o => o.invoice === btn.dataset.view);
         openModal(`Detail ${order.invoice}`, `<div class="grid gap-4 md:grid-cols-2"><p><b>Customer</b><br>${order.customer}</p><p><b>Status</b><br>${badge(order.status)}</p><p><b>Paket</b><br>${order.package}</p><p><b>Total</b><br>${rupiah(order.total)}</p><p class="md:col-span-2"><b>Invoice</b><br>Siap dicetak sebagai struk atau dikirim via email/WhatsApp.</p></div>`);
@@ -528,8 +681,7 @@
     document.addEventListener("submit", e => {
       if (e.target.id === "modalForm") {
         e.preventDefault();
-        closeModal();
-        showToast("Data tersimpan dalam demo");
+        handleModalSubmit(e.target);
       }
     });
     lucide.createIcons();
