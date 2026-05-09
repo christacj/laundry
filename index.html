@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laundry Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ["Inter", "ui-sans-serif", "system-ui"] },
+          boxShadow: { soft: "0 14px 40px rgba(15, 23, 42, .08)" }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+    .status-dot { width: .55rem; height: .55rem; border-radius: 999px; display: inline-block; }
+    .modal-open { overflow: hidden; }
+  </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800">
+  <div id="loginScreen" class="min-h-screen grid bg-slate-950 lg:grid-cols-[1.05fr_.95fr]">
+    <section class="relative hidden overflow-hidden lg:block">
+      <img class="absolute inset-0 h-full w-full object-cover opacity-70" alt="Laundry workspace" src="https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=1400&q=80">
+      <div class="absolute inset-0 bg-gradient-to-br from-indigo-950/90 via-slate-950/70 to-emerald-900/50"></div>
+      <div class="relative flex h-full flex-col justify-between p-12 text-white">
+        <div class="flex items-center gap-3">
+          <span class="grid h-11 w-11 place-items-center rounded-lg bg-white/15 ring-1 ring-white/25"><i data-lucide="waves" class="h-6 w-6"></i></span>
+          <div>
+            <p class="text-lg font-bold">LaundryPro</p>
+            <p class="text-sm text-slate-200">Dashboard Operasional</p>
+          </div>
+        </div>
+        <div class="max-w-xl">
+          <h1 class="text-5xl font-extrabold leading-tight">Kelola transaksi, produksi, dan delivery dari satu dashboard.</h1>
+          <p class="mt-5 text-lg leading-8 text-slate-200">Aplikasi demo berbasis PRD dengan RBAC, order tracking, pembayaran, laporan, audit log, dan tampilan responsif.</p>
+        </div>
+        <div class="grid grid-cols-3 gap-4 text-sm text-slate-100">
+          <div class="rounded-lg bg-white/10 p-4 ring-1 ring-white/15"><b class="block text-2xl">128</b> Order</div>
+          <div class="rounded-lg bg-white/10 p-4 ring-1 ring-white/15"><b class="block text-2xl">96%</b> On-time</div>
+          <div class="rounded-lg bg-white/10 p-4 ring-1 ring-white/15"><b class="block text-2xl">6</b> Role</div>
+        </div>
+      </div>
+    </section>
+    <main class="flex items-center justify-center p-6">
+      <form id="loginForm" class="w-full max-w-md rounded-lg bg-white p-7 shadow-soft">
+        <div class="mb-7 flex items-center gap-3">
+          <span class="grid h-11 w-11 place-items-center rounded-lg bg-indigo-600 text-white"><i data-lucide="shirt" class="h-6 w-6"></i></span>
+          <div>
+            <h2 class="text-2xl font-bold text-slate-950">Masuk Dashboard</h2>
+            <p class="text-sm text-slate-500">Pilih akun demo sesuai role.</p>
+          </div>
+        </div>
+        <label class="mb-2 block text-sm font-semibold text-slate-700" for="roleSelect">Role</label>
+        <select id="roleSelect" class="mb-4 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+          <option>Super Admin</option>
+          <option>Owner</option>
+          <option>Admin</option>
+          <option>Kasir</option>
+          <option>Staff</option>
+          <option>Kurir</option>
+        </select>
+        <label class="mb-2 block text-sm font-semibold text-slate-700" for="username">Username</label>
+        <input id="username" value="demo@laundrypro.id" class="mb-4 w-full rounded-lg border border-slate-200 px-3 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+        <label class="mb-2 block text-sm font-semibold text-slate-700" for="password">Password</label>
+        <input id="password" type="password" value="password" class="mb-5 w-full rounded-lg border border-slate-200 px-3 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+        <div class="mb-6 flex items-center justify-between text-sm">
+          <label class="flex items-center gap-2 text-slate-600"><input type="checkbox" checked class="rounded border-slate-300 text-indigo-600"> Remember login</label>
+          <button type="button" class="font-semibold text-indigo-600">Forgot password?</button>
+        </div>
+        <button class="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-600/20 hover:bg-indigo-700" type="submit">
+          <i data-lucide="log-in" class="h-5 w-5"></i> Masuk
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <div id="app" class="hidden min-h-screen">
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full bg-slate-950 text-slate-100 transition lg:translate-x-0">
+      <div class="flex h-16 items-center justify-between border-b border-white/10 px-5">
+        <div class="flex items-center gap-3">
+          <span class="grid h-10 w-10 place-items-center rounded-lg bg-indigo-500"><i data-lucide="waves" class="h-5 w-5"></i></span>
+          <div>
+            <p class="font-bold">LaundryPro</p>
+            <p class="text-xs text-slate-400">RBAC Dashboard</p>
+          </div>
+        </div>
+        <button id="closeSidebar" class="rounded-lg p-2 hover:bg-white/10 lg:hidden"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <nav id="nav" class="h-[calc(100vh-4rem)] overflow-y-auto p-4"></nav>
+    </aside>
+    <div id="overlay" class="fixed inset-0 z-30 hidden bg-slate-950/50 lg:hidden"></div>
+
+    <section class="lg:pl-72">
+      <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur md:px-6">
+        <div class="flex items-center gap-3">
+          <button id="openSidebar" class="rounded-lg border border-slate-200 p-2 lg:hidden"><i data-lucide="menu" class="h-5 w-5"></i></button>
+          <div>
+            <p id="breadcrumb" class="text-xs font-semibold uppercase tracking-wide text-slate-400">Dashboard</p>
+            <h2 id="pageTitle" class="text-lg font-bold text-slate-950 md:text-xl">Dashboard</h2>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="notifBtn" class="relative rounded-lg border border-slate-200 p-2 hover:bg-slate-50" title="Notifikasi">
+            <i data-lucide="bell" class="h-5 w-5"></i><span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500"></span>
+          </button>
+          <select id="activeRole" class="hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold outline-none md:block"></select>
+          <button id="logoutBtn" class="rounded-lg border border-slate-200 p-2 hover:bg-slate-50" title="Logout"><i data-lucide="log-out" class="h-5 w-5"></i></button>
+        </div>
+      </header>
+      <main id="content" class="p-4 md:p-6"></main>
+    </section>
+  </div>
+
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-soft">
+      <div class="flex items-center justify-between border-b border-slate-200 p-5">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-950"></h3>
+        <button id="modalClose" class="rounded-lg p-2 hover:bg-slate-100"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <div id="modalBody" class="p-5"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-soft"></div>
+
+  <script>
+    const roleMenus = {
+      "Super Admin": ["Dashboard", "Customer", "Paket Laundry", "Order Laundry", "Pembayaran", "Laundry Queue", "Pickup", "Delivery", "Report", "User Management", "Role Management", "Menu Management", "Audit Log", "Settings"],
+      "Owner": ["Dashboard", "Customer", "Order Laundry", "Pembayaran", "Laundry Queue", "Delivery", "Report", "Audit Log"],
+      "Admin": ["Dashboard", "Customer", "Paket Laundry", "Order Laundry", "Pembayaran", "Laundry Queue", "Pickup", "Delivery", "Report"],
+      "Kasir": ["Dashboard", "Customer", "Order Laundry", "Pembayaran", "Laundry Queue"],
+      "Staff": ["Dashboard", "Laundry Queue"],
+      "Kurir": ["Dashboard", "Delivery", "Pickup"]
+    };
+
+    const icons = {
+      Dashboard: "layout-dashboard", Customer: "users", "Paket Laundry": "package", "Order Laundry": "clipboard-list",
+      Pembayaran: "wallet", "Laundry Queue": "list-checks", Pickup: "truck", Delivery: "map-pin", Report: "bar-chart-3",
+      "User Management": "user-cog", "Role Management": "shield-check", "Menu Management": "panel-left", "Audit Log": "history", Settings: "settings"
+    };
+
+    const state = {
+      role: "Super Admin",
+      page: "Dashboard",
+      customers: [
+        { name: "Andi Pratama", phone: "0812-4433-2100", email: "andi@mail.com", address: "Jl. Melati 12", member: "Gold", orders: 28 },
+        { name: "Sari Dewi", phone: "0821-5566-8899", email: "sari@mail.com", address: "Jl. Kenanga 8", member: "Silver", orders: 14 },
+        { name: "Bima Santoso", phone: "0857-1122-3344", email: "bima@mail.com", address: "Apartemen Sentra", member: "Regular", orders: 7 },
+        { name: "Nadia Putri", phone: "0878-9988-7766", email: "nadia@mail.com", address: "Jl. Cemara 4", member: "Gold", orders: 32 }
+      ],
+      orders: [
+        { invoice: "INV-260509-001", customer: "Andi Pratama", package: "Express", weight: 4.2, status: "Dicuci", payment: "Partial Paid", total: 84000, courier: "Raka" },
+        { invoice: "INV-260509-002", customer: "Sari Dewi", package: "Reguler", weight: 6.5, status: "Packing", payment: "Paid", total: 65000, courier: "-" },
+        { invoice: "INV-260509-003", customer: "Bima Santoso", package: "Premium", weight: 3.1, status: "Siap Diambil", payment: "Unpaid", total: 77500, courier: "-" },
+        { invoice: "INV-260509-004", customer: "Nadia Putri", package: "Dry Cleaning", weight: 2, status: "Diantar", payment: "Paid", total: 120000, courier: "Maya" }
+      ],
+      packages: [
+        { name: "Reguler", type: "Per Kg", price: 10000, duration: "2 hari" },
+        { name: "Express", type: "Per Kg", price: 20000, duration: "8 jam" },
+        { name: "Premium", type: "Per Kg", price: 25000, duration: "1 hari" },
+        { name: "Dry Cleaning", type: "Satuan", price: 60000, duration: "2 hari" }
+      ],
+      audit: [
+        { user: "Super Admin", action: "Login berhasil", time: "09:01", ip: "192.168.1.20" },
+        { user: "Admin Operasional", action: "Create order INV-260509-004", time: "09:24", ip: "192.168.1.31" },
+        { user: "Kasir", action: "Payment confirmation", time: "10:05", ip: "192.168.1.42" },
+        { user: "Staff", action: "Update status Packing", time: "10:42", ip: "192.168.1.51" }
+      ]
+    };
+
+    const rupiah = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+    const byId = id => document.getElementById(id);
+    const can = menu => roleMenus[state.role].includes(menu);
+
+    function showToast(message) {
+      const toast = byId("toast");
+      toast.textContent = message;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 2300);
+    }
+
+    function badge(text) {
+      const colors = {
+        Paid: "bg-emerald-50 text-emerald-700 ring-emerald-200", "Partial Paid": "bg-amber-50 text-amber-700 ring-amber-200", Unpaid: "bg-rose-50 text-rose-700 ring-rose-200",
+        Pending: "bg-slate-50 text-slate-700 ring-slate-200", Dicuci: "bg-sky-50 text-sky-700 ring-sky-200", Packing: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+        "Siap Diambil": "bg-emerald-50 text-emerald-700 ring-emerald-200", Diantar: "bg-violet-50 text-violet-700 ring-violet-200", Selesai: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+        Gold: "bg-amber-50 text-amber-700 ring-amber-200", Silver: "bg-slate-50 text-slate-700 ring-slate-200", Regular: "bg-indigo-50 text-indigo-700 ring-indigo-200"
+      };
+      return `<span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${colors[text] || "bg-slate-50 text-slate-700 ring-slate-200"}">${text}</span>`;
+    }
+
+    function renderNav() {
+      const groups = [
+        ["Utama", ["Dashboard"]],
+        ["Master Data", ["Customer", "Paket Laundry", "User Management", "Role Management", "Menu Management"]],
+        ["Transaksi", ["Order Laundry", "Pembayaran"]],
+        ["Operasional", ["Laundry Queue", "Pickup", "Delivery"]],
+        ["Analitik", ["Report", "Audit Log", "Settings"]]
+      ];
+      byId("nav").innerHTML = groups.map(([label, menus]) => {
+        const visible = menus.filter(can);
+        if (!visible.length) return "";
+        return `<div class="mb-5">
+          <p class="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-slate-500">${label}</p>
+          <div class="space-y-1">${visible.map(menu => `
+            <button data-page="${menu}" class="nav-item flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition ${state.page === menu ? "bg-white text-slate-950" : "text-slate-300 hover:bg-white/10 hover:text-white"}">
+              <i data-lucide="${icons[menu]}" class="h-5 w-5"></i><span>${menu}</span>
+            </button>`).join("")}</div>
+        </div>`;
+      }).join("");
+      document.querySelectorAll(".nav-item").forEach(btn => btn.addEventListener("click", () => go(btn.dataset.page)));
+      lucide.createIcons();
+    }
+
+    function shell(title) {
+      byId("pageTitle").textContent = title;
+      byId("breadcrumb").textContent = `Dashboard / ${title}`;
+    }
+
+    function statCard(label, value, icon, tone, sub) {
+      return `<article class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div><p class="text-sm font-semibold text-slate-500">${label}</p><p class="mt-2 text-2xl font-extrabold text-slate-950">${value}</p></div>
+          <span class="grid h-11 w-11 place-items-center rounded-lg ${tone}"><i data-lucide="${icon}" class="h-5 w-5"></i></span>
+        </div>
+        <p class="mt-4 text-sm text-slate-500">${sub}</p>
+      </article>`;
+    }
+
+    function renderDashboard() {
+      shell("Dashboard");
+      const revenue = state.orders.reduce((sum, order) => sum + order.total, 0);
+      byId("content").innerHTML = `
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          ${statCard("Total Order", state.orders.length, "clipboard-list", "bg-indigo-50 text-indigo-700", "+12% dari minggu lalu")}
+          ${statCard("Pendapatan Hari Ini", rupiah(revenue), "wallet", "bg-emerald-50 text-emerald-700", "Termasuk cash, QRIS, transfer")}
+          ${statCard("Laundry Diproses", state.orders.filter(o => !["Selesai", "Siap Diambil"].includes(o.status)).length, "refresh-cw", "bg-amber-50 text-amber-700", "Queue produksi aktif")}
+          ${statCard("Customer Aktif", state.customers.length, "users", "bg-rose-50 text-rose-700", "Membership dan history tersedia")}
+        </section>
+        <section class="mt-5 grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
+          <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="mb-5 flex items-center justify-between">
+              <div><h3 class="font-bold text-slate-950">Grafik Pendapatan</h3><p class="text-sm text-slate-500">7 hari terakhir</p></div>
+              <button class="rounded-lg border border-slate-200 p-2" title="Export"><i data-lucide="download" class="h-5 w-5"></i></button>
+            </div>
+            <canvas id="revenueChart" height="190"></canvas>
+          </div>
+          <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 class="font-bold text-slate-950">Progress Laundry</h3>
+            <div class="mt-5 space-y-4">${state.orders.map(order => `
+              <div>
+                <div class="mb-2 flex justify-between text-sm"><span class="font-semibold">${order.invoice}</span><span>${order.status}</span></div>
+                <div class="h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-indigo-600" style="width:${progress(order.status)}%"></div></div>
+              </div>`).join("")}</div>
+          </div>
+        </section>
+        <section class="mt-5">${orderTable(state.orders.slice(0, 4), "Order Terbaru")}</section>`;
+      drawChart();
+      lucide.createIcons();
+    }
+
+    function progress(status) {
+      return { Pending: 10, Diproses: 25, Dicuci: 40, Dikeringkan: 55, Disetrika: 68, Packing: 78, "Siap Diambil": 90, Diantar: 94, Selesai: 100 }[status] || 30;
+    }
+
+    function drawChart() {
+      const canvas = byId("revenueChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width = canvas.offsetWidth * devicePixelRatio;
+      const h = canvas.height = 190 * devicePixelRatio;
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      const values = [1.2, 1.8, 1.4, 2.1, 2.8, 2.2, 3.4];
+      const max = Math.max(...values);
+      ctx.clearRect(0, 0, w, h);
+      values.forEach((v, i) => {
+        const barW = (canvas.offsetWidth - 36) / values.length;
+        const barH = (v / max) * 145;
+        const x = 18 + i * barW;
+        const y = 165 - barH;
+        ctx.fillStyle = i === values.length - 1 ? "#4f46e5" : "#c7d2fe";
+        roundRect(ctx, x, y, barW - 12, barH, 7);
+        ctx.fill();
+        ctx.fillStyle = "#64748b";
+        ctx.font = "12px Inter";
+        ctx.fillText(["Sen","Sel","Rab","Kam","Jum","Sab","Min"][i], x + 4, 185);
+      });
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + width, y, x + width, y + height, radius);
+      ctx.arcTo(x + width, y + height, x, y + height, radius);
+      ctx.arcTo(x, y + height, x, y, radius);
+      ctx.arcTo(x, y, x + width, y, radius);
+      ctx.closePath();
+    }
+
+    function toolbar(title, actionLabel, action) {
+      return `<div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div><h3 class="text-lg font-bold text-slate-950">${title}</h3><p class="text-sm text-slate-500">Search, filter, sortable, dan pagination UI.</p></div>
+        <div class="flex gap-2">
+          <label class="relative flex-1 md:w-72"><i data-lucide="search" class="absolute left-3 top-2.5 h-5 w-5 text-slate-400"></i><input data-search class="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-indigo-500" placeholder="Cari data..."></label>
+          ${actionLabel ? `<button data-action="${action}" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"><i data-lucide="plus" class="h-4 w-4"></i>${actionLabel}</button>` : ""}
+        </div>
+      </div>`;
+    }
+
+    function dataTable(headers, rows) {
+      return `<div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="sticky top-0 bg-slate-50 text-left text-xs font-bold uppercase tracking-wide text-slate-500"><tr>${headers.map(h => `<th class="whitespace-nowrap px-4 py-3">${h}</th>`).join("")}</tr></thead>
+            <tbody class="divide-y divide-slate-100">${rows.join("")}</tbody>
+          </table>
+        </div>
+        <div class="flex items-center justify-between px-4 py-3 text-sm text-slate-500"><span>Menampilkan ${rows.length} data</span><div class="flex gap-2"><button class="rounded-lg border border-slate-200 px-3 py-1.5">Prev</button><button class="rounded-lg bg-slate-950 px-3 py-1.5 text-white">1</button><button class="rounded-lg border border-slate-200 px-3 py-1.5">Next</button></div></div>
+      </div>`;
+    }
+
+    function orderTable(orders, title = "Order Laundry") {
+      return `<div>${toolbar(title, can("Order Laundry") && state.role !== "Owner" ? "Order Baru" : "", "order")}
+        ${dataTable(["Invoice", "Customer", "Paket", "Berat", "Status", "Pembayaran", "Total", "Aksi"], orders.map(order => `
+          <tr>
+            <td class="whitespace-nowrap px-4 py-3 font-semibold text-slate-950">${order.invoice}</td>
+            <td class="whitespace-nowrap px-4 py-3">${order.customer}</td>
+            <td class="whitespace-nowrap px-4 py-3">${order.package}</td>
+            <td class="whitespace-nowrap px-4 py-3">${order.weight} kg</td>
+            <td class="whitespace-nowrap px-4 py-3">${badge(order.status)}</td>
+            <td class="whitespace-nowrap px-4 py-3">${badge(order.payment)}</td>
+            <td class="whitespace-nowrap px-4 py-3 font-semibold">${rupiah(order.total)}</td>
+            <td class="whitespace-nowrap px-4 py-3"><button data-view="${order.invoice}" class="rounded-lg border border-slate-200 p-2" title="Detail"><i data-lucide="eye" class="h-4 w-4"></i></button></td>
+          </tr>`))}</div>`;
+    }
+
+    function renderCustomers() {
+      shell("Customer");
+      byId("content").innerHTML = toolbar("Customer Management", state.role !== "Owner" && state.role !== "Kasir" ? "Customer Baru" : "", "customer") +
+        dataTable(["Nama", "Nomor HP", "Email", "Alamat", "Membership", "Total Order"], state.customers.map(c => `
+          <tr><td class="whitespace-nowrap px-4 py-3 font-semibold text-slate-950">${c.name}</td><td class="whitespace-nowrap px-4 py-3">${c.phone}</td><td class="whitespace-nowrap px-4 py-3">${c.email}</td><td class="whitespace-nowrap px-4 py-3">${c.address}</td><td class="whitespace-nowrap px-4 py-3">${badge(c.member)}</td><td class="whitespace-nowrap px-4 py-3">${c.orders}</td></tr>`));
+      bindActions();
+    }
+
+    function renderPackages() {
+      shell("Paket Laundry");
+      byId("content").innerHTML = toolbar("Laundry Package Management", "Paket Baru", "package") +
+        dataTable(["Paket", "Tipe Harga", "Harga", "Durasi", "Express"], state.packages.map(p => `
+          <tr><td class="px-4 py-3 font-semibold text-slate-950">${p.name}</td><td class="px-4 py-3">${p.type}</td><td class="px-4 py-3">${rupiah(p.price)}</td><td class="px-4 py-3">${p.duration}</td><td class="px-4 py-3">${p.name === "Express" ? badge("Paid") : badge("Pending")}</td></tr>`));
+      bindActions();
+    }
+
+    function renderOrders() {
+      shell("Order Laundry");
+      byId("content").innerHTML = orderTable(state.orders);
+      bindActions();
+    }
+
+    function renderPayments() {
+      shell("Pembayaran");
+      byId("content").innerHTML = toolbar("Payment Management", state.role !== "Owner" ? "Konfirmasi" : "", "payment") +
+        dataTable(["Invoice", "Customer", "Metode", "Status", "Total", "Refund"], state.orders.map((o, i) => `
+          <tr><td class="px-4 py-3 font-semibold text-slate-950">${o.invoice}</td><td class="px-4 py-3">${o.customer}</td><td class="px-4 py-3">${["Cash", "QRIS", "Transfer Bank", "QRIS"][i]}</td><td class="px-4 py-3">${badge(o.payment)}</td><td class="px-4 py-3 font-semibold">${rupiah(o.total)}</td><td class="px-4 py-3"><button class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Refund</button></td></tr>`));
+      bindActions();
+    }
+
+    function renderQueue() {
+      shell("Laundry Queue");
+      const statuses = ["Pending", "Dicuci", "Dikeringkan", "Disetrika", "Packing", "Siap Diambil", "Diantar", "Selesai"];
+      byId("content").innerHTML = `<div class="grid gap-4 xl:grid-cols-4">${statuses.map(status => `
+        <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="mb-3 flex items-center justify-between"><h3 class="font-bold text-slate-950">${status}</h3><span class="rounded-full bg-slate-100 px-2 py-1 text-xs font-bold">${state.orders.filter(o => o.status === status).length}</span></div>
+          <div class="space-y-3">${state.orders.filter(o => o.status === status).map(o => queueCard(o)).join("") || emptyState("Tidak ada order")}</div>
+        </section>`).join("")}</div>`;
+      lucide.createIcons();
+    }
+
+    function queueCard(order) {
+      return `<article class="rounded-lg border border-slate-200 p-3">
+        <p class="font-bold text-slate-950">${order.invoice}</p><p class="text-sm text-slate-500">${order.customer} - ${order.weight} kg</p>
+        <div class="mt-3 flex items-center justify-between"><span class="text-sm font-semibold">${rupiah(order.total)}</span><button data-progress="${order.invoice}" class="rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-bold text-white">Update</button></div>
+      </article>`;
+    }
+
+    function renderDelivery() {
+      shell(state.page);
+      byId("content").innerHTML = toolbar(`${state.page} Module`, state.role === "Kurir" || state.role === "Super Admin" ? "Request Baru" : "", "delivery") +
+        dataTable(["Invoice", "Customer", "Kurir", "Alamat", "Status", "Bukti"], state.orders.map(o => `
+          <tr><td class="px-4 py-3 font-semibold text-slate-950">${o.invoice}</td><td class="px-4 py-3">${o.customer}</td><td class="px-4 py-3">${o.courier}</td><td class="px-4 py-3">${state.customers.find(c => c.name === o.customer)?.address || "-"}</td><td class="px-4 py-3">${badge(o.status)}</td><td class="px-4 py-3"><button class="rounded-lg border border-slate-200 p-2" title="Upload"><i data-lucide="upload" class="h-4 w-4"></i></button></td></tr>`));
+      bindActions();
+    }
+
+    function renderReport() {
+      shell("Report");
+      byId("content").innerHTML = `
+        <section class="grid gap-4 md:grid-cols-3">${statCard("Pendapatan Bulanan", rupiah(42800000), "trending-up", "bg-emerald-50 text-emerald-700", "Export PDF, Excel, CSV")}${statCard("Order Bulanan", "1.248", "clipboard-list", "bg-indigo-50 text-indigo-700", "Reguler paling populer")}${statCard("Produktivitas", "94%", "activity", "bg-amber-50 text-amber-700", "SLA produksi terpenuhi")}</section>
+        <section class="mt-5 grid gap-5 lg:grid-cols-2">
+          <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"><h3 class="font-bold">Report Operasional</h3><div class="mt-4 space-y-3">${["Pendapatan Harian", "Pendapatan Bulanan", "Order Report", "Customer Report", "Payment Report", "Employee Activity"].map(x => `<button class="flex w-full items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-left font-semibold hover:bg-slate-50">${x}<i data-lucide="download" class="h-4 w-4"></i></button>`).join("")}</div></div>
+          <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"><h3 class="font-bold">Customer Analytics</h3><div class="mt-4 space-y-4">${state.customers.map(c => `<div><div class="mb-1 flex justify-between text-sm"><span>${c.name}</span><span>${c.orders} order</span></div><div class="h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-indigo-600" style="width:${Math.min(c.orders * 3, 100)}%"></div></div></div>`).join("")}</div></div>
+        </section>`;
+      lucide.createIcons();
+    }
+
+    function renderUsers() {
+      shell(state.page);
+      const rows = ["Super Admin", "Owner", "Admin Operasional", "Kasir", "Staff Produksi", "Kurir"].map((role, i) => `
+        <tr><td class="px-4 py-3 font-semibold text-slate-950">${role}</td><td class="px-4 py-3">${role.toLowerCase().replaceAll(" ", ".")}@laundrypro.id</td><td class="px-4 py-3">${badge("Paid")}</td><td class="px-4 py-3">${i + 1} device</td><td class="px-4 py-3">Hari ini</td></tr>`);
+      byId("content").innerHTML = toolbar(`${state.page}`, "Tambah Data", "admin") + dataTable(["Nama / Role", "Email", "Status", "Session", "Last Login"], rows);
+      bindActions();
+    }
+
+    function renderAudit() {
+      shell("Audit Log");
+      byId("content").innerHTML = toolbar("Audit Log System", "", "") + dataTable(["User", "Aktivitas", "Waktu", "IP Address"], state.audit.map(a => `<tr><td class="px-4 py-3 font-semibold">${a.user}</td><td class="px-4 py-3">${a.action}</td><td class="px-4 py-3">${a.time}</td><td class="px-4 py-3">${a.ip}</td></tr>`));
+      bindActions();
+    }
+
+    function renderSettings() {
+      shell("Settings");
+      byId("content").innerHTML = `<section class="grid gap-5 lg:grid-cols-3">
+        ${["General", "Security", "Notification"].map((tab, i) => `<div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"><div class="mb-4 flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-lg ${["bg-indigo-50 text-indigo-700", "bg-rose-50 text-rose-700", "bg-emerald-50 text-emerald-700"][i]}"><i data-lucide="${["sliders-horizontal", "shield", "bell-ring"][i]}" class="h-5 w-5"></i></span><h3 class="font-bold">${tab}</h3></div>${settingRows(tab)}</div>`).join("")}
+      </section>`;
+      lucide.createIcons();
+    }
+
+    function settingRows(tab) {
+      const rows = tab === "Security" ? ["CSRF Protection", "CSP Policy", "Rate Limiting", "Refresh Token Rotation"] : tab === "Notification" ? ["WhatsApp", "Email", "In App", "Pickup Reminder"] : ["Nama Outlet", "Jam Operasional", "Pajak", "Daily Backup"];
+      return rows.map(row => `<label class="flex items-center justify-between border-t border-slate-100 py-3 text-sm font-semibold"><span>${row}</span><input type="checkbox" checked class="rounded border-slate-300 text-indigo-600"></label>`).join("");
+    }
+
+    function emptyState(text) {
+      return `<div class="rounded-lg border border-dashed border-slate-200 p-5 text-center text-sm text-slate-400"><i data-lucide="inbox" class="mx-auto mb-2 h-7 w-7"></i>${text}</div>`;
+    }
+
+    function openModal(title, body) {
+      byId("modalTitle").textContent = title;
+      byId("modalBody").innerHTML = body;
+      byId("modal").classList.remove("hidden");
+      byId("modal").classList.add("flex");
+      document.body.classList.add("modal-open");
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      byId("modal").classList.add("hidden");
+      byId("modal").classList.remove("flex");
+      document.body.classList.remove("modal-open");
+    }
+
+    function formTemplate(type) {
+      const fields = type === "order" ? ["Customer", "Paket", "Berat Kg", "Metode Pembayaran"] : type === "customer" ? ["Nama", "Nomor HP", "Email", "Alamat"] : type === "payment" ? ["Invoice", "Nominal", "Metode", "Status"] : ["Nama", "Deskripsi", "Status", "Catatan"];
+      return `<form id="modalForm" class="grid gap-4 md:grid-cols-2">${fields.map(f => `<label class="block"><span class="mb-2 block text-sm font-semibold text-slate-700">${f}</span><input required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" placeholder="${f}"></label>`).join("")}<div class="md:col-span-2 flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-lg border border-slate-200 px-4 py-2.5 font-semibold">Batal</button><button class="rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white">Simpan</button></div></form>`;
+    }
+
+    function bindActions() {
+      document.querySelectorAll("[data-action]").forEach(btn => btn.addEventListener("click", () => openModal(btn.textContent.trim(), formTemplate(btn.dataset.action))));
+      document.querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", () => {
+        const order = state.orders.find(o => o.invoice === btn.dataset.view);
+        openModal(`Detail ${order.invoice}`, `<div class="grid gap-4 md:grid-cols-2"><p><b>Customer</b><br>${order.customer}</p><p><b>Status</b><br>${badge(order.status)}</p><p><b>Paket</b><br>${order.package}</p><p><b>Total</b><br>${rupiah(order.total)}</p><p class="md:col-span-2"><b>Invoice</b><br>Siap dicetak sebagai struk atau dikirim via email/WhatsApp.</p></div>`);
+      }));
+      document.querySelectorAll("[data-search]").forEach(input => input.addEventListener("input", e => {
+        const term = e.target.value.toLowerCase();
+        document.querySelectorAll("tbody tr").forEach(row => {
+          row.classList.toggle("hidden", !row.textContent.toLowerCase().includes(term));
+        });
+      }));
+      document.querySelectorAll("[data-progress]").forEach(btn => btn.addEventListener("click", () => showToast(`Status ${btn.dataset.progress} diperbarui`)));
+      lucide.createIcons();
+    }
+
+    function go(page) {
+      if (!can(page)) {
+        showToast("Akses ditolak oleh RBAC");
+        return;
+      }
+      state.page = page;
+      render();
+      byId("sidebar").classList.add("-translate-x-full");
+      byId("overlay").classList.add("hidden");
+    }
+
+    function render() {
+      renderNav();
+      const renderers = {
+        Dashboard: renderDashboard, Customer: renderCustomers, "Paket Laundry": renderPackages, "Order Laundry": renderOrders, Pembayaran: renderPayments,
+        "Laundry Queue": renderQueue, Pickup: renderDelivery, Delivery: renderDelivery, Report: renderReport, "Audit Log": renderAudit, Settings: renderSettings,
+        "User Management": renderUsers, "Role Management": renderUsers, "Menu Management": renderUsers
+      };
+      (renderers[state.page] || renderDashboard)();
+      bindActions();
+      lucide.createIcons();
+    }
+
+    byId("loginForm").addEventListener("submit", event => {
+      event.preventDefault();
+      state.role = byId("roleSelect").value;
+      state.page = "Dashboard";
+      byId("loginScreen").classList.add("hidden");
+      byId("app").classList.remove("hidden");
+      byId("activeRole").value = state.role;
+      render();
+      showToast(`Login sebagai ${state.role}`);
+    });
+
+    byId("activeRole").innerHTML = Object.keys(roleMenus).map(role => `<option>${role}</option>`).join("");
+    byId("activeRole").addEventListener("change", e => {
+      state.role = e.target.value;
+      if (!can(state.page)) state.page = "Dashboard";
+      render();
+      showToast(`Role aktif: ${state.role}`);
+    });
+    byId("logoutBtn").addEventListener("click", () => {
+      byId("app").classList.add("hidden");
+      byId("loginScreen").classList.remove("hidden");
+      showToast("Session selesai");
+    });
+    byId("openSidebar").addEventListener("click", () => { byId("sidebar").classList.remove("-translate-x-full"); byId("overlay").classList.remove("hidden"); });
+    byId("closeSidebar").addEventListener("click", () => { byId("sidebar").classList.add("-translate-x-full"); byId("overlay").classList.add("hidden"); });
+    byId("overlay").addEventListener("click", () => { byId("sidebar").classList.add("-translate-x-full"); byId("overlay").classList.add("hidden"); });
+    byId("modalClose").addEventListener("click", closeModal);
+    byId("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+    byId("notifBtn").addEventListener("click", () => openModal("Notifikasi", `<div class="space-y-3">${["Order INV-260509-003 siap diambil", "Pembayaran QRIS berhasil", "Pickup reminder untuk customer Gold"].map(n => `<div class="rounded-lg border border-slate-200 p-3 text-sm font-semibold">${n}</div>`).join("")}</div>`));
+    document.addEventListener("submit", e => {
+      if (e.target.id === "modalForm") {
+        e.preventDefault();
+        closeModal();
+        showToast("Data tersimpan dalam demo");
+      }
+    });
+    lucide.createIcons();
+  </script>
+</body>
+</html>
